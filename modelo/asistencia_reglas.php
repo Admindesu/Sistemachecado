@@ -9,6 +9,12 @@ const MINUTOS_ANTICIPACION_ENTRADA = 15;   // se puede checar entrada hasta 15 m
 const TOLERANCIA_SALIDA_DEFECTO = 15;      // se puede checar salida hasta 15 min antes
 const MINUTOS_FALTA_SALIDA = 120;          // salida 2 h después de la hora = FALTA
 
+// Origen de los registros de asistencia: checado web, terminal y corrección del administrador.
+// Los manuales (web y corrección) mandan sobre el terminal para su tipo en ese día.
+const ORIGEN_CORRECCION = 'correccion';
+const ORIGENES_MANUALES = ['web', ORIGEN_CORRECCION];
+const NOMBRES_ORIGEN = ['web' => 'Web', 'hikvision' => 'Terminal', ORIGEN_CORRECCION => 'Corrección'];
+
 function minutos_del_dia(DateTimeInterface $momento): int
 {
     return (int) $momento->format('H') * 60 + (int) $momento->format('i');

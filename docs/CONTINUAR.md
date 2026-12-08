@@ -103,6 +103,19 @@ anterior al cambio, ese día se calcula con el horario vigente.
   Asistencias.pdf` (18 páginas). El doc "Documentación" (ACP4pbBCn2BuAYLA8XHMXR) se
   actualizó el 2026-11-19 (Resumen, Manual, Instalación y Arquitectura).
 
+### Agregado el 2026-12-08
+
+- **Reportes PDF y Excel con días inhábiles**: fila azul claro intercalada por fecha con la
+  descripción, y el total en el encabezado (`dias_inhabiles_en_rango()` e
+  `intercalar_inhabiles()` en `modelo/calendario.php`).
+- **Corregir entrada/salida** en Asistencias, para fallas del terminal (`modelo/correccion.php`,
+  `controlador/controlador_corregir_asistencia.php`, migración `006_correccion_asistencia.sql`,
+  **pendiente de aplicar** en la base del servidor). Origen `correccion`, motivo obligatorio,
+  bitácora de altas y eliminaciones; manda sobre el terminal como un registro web. En
+  `recalcular_dia()` la salida ahora tiene que ser posterior a una entrada web o corregida
+  (+5 min) y una salida manual FALTA marca FALTA a la entrada del terminal. Probado sobre una
+  copia de la base: recalcular todos los días da exactamente los mismos registros que había.
+
 ### Notas técnicas
 
 - Nunca abrir un modal con `$('#x').modal('show')` en las vistas del panel: `footer.php` también
@@ -159,7 +172,7 @@ anterior al cambio, ese día se calcula con el horario vigente.
    `cron/sincronizar_hikvision.php` en el Programador de tareas (el CLI necesita las mismas
    variables HIK_* que Apache); reiniciar Apache desde el panel de XAMPP.
 5. ~~Fusionar en `main`~~ (hecho el 2026-11-19). En otras instalaciones hay que aplicar las
-   migraciones 001 a 005.
+   migraciones 001 a 006 (la 006 aún falta en el servidor).
 6. Poner cargo y dirección reales a los importados (edición masiva).
 7. Revisar si conviene cambiar el `ON DELETE CASCADE` de la llave de cargo en `empleado`
    (borrar un cargo podría arrastrar empleados si se salta la validación de la vista).
@@ -169,3 +182,7 @@ anterior al cambio, ese día se calcula con el horario vigente.
 10. El dashboard repite reglas de `asistencia_reglas.php` (`minutos_hora_dashboard()`, límite de
     retardo 20 por defecto, `MINUTOS_LIMITE_SALIDA = 120`): unificarlas en un solo lugar.
 11. ~~Actualizar el doc "Documentación" en claude.ai~~ (hecho el 2026-11-19).
+12. Opcional: vista para consultar la bitácora `correccion_asistencia` (hoy solo en phpMyAdmin;
+    el motivo se ve al pasar el cursor por la etiqueta *Corrección*).
+13. Actualizar el manual y la documentación de claude.ai con las correcciones y los días
+    inhábiles en reportes.

@@ -118,8 +118,9 @@ function registrar_marcaje(mysqli $conexion, array $m, array $cfg): bool
 /**
  * Regenera las filas de asistencia 'hikvision' de un empleado en un día a partir
  * de todos sus marcajes. Es idempotente: el orden de llegada no importa.
- *  - Primer marcaje del día = entrada (si no checó entrada en la web).
- *  - Último marcaje = salida (si no checó salida en la web), ignorando dobles lecturas.
+ *  - Primer marcaje del día = entrada (si no hay entrada web ni corrección del administrador).
+ *  - Último marcaje = salida (si no hay salida web ni corrección), ignorando dobles lecturas
+ *    y, si la entrada es web o corrección, los marcajes anteriores a ella.
  * A diferencia del checado web, aquí no se rechaza nada: una entrada anticipada
  * cuenta como A_TIEMPO y una salida antes de hora queda como SALIDA_TEMPRANA.
  */
@@ -147,12 +148,14 @@ function recalcular_dia(mysqli $conexion, string $dni, string $dia): void
         "sss", $dni, $dia, $dia);
     $marcajes = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
 
-    $web = registros_del_dia($conexion, $dni, $dia, 'web');
-    $web_entrada = false;
-    $web_salida = false;
+    // Registros web y correcciones del administrador mandan sobre el terminal
+    $web = array_filter(registros_del_dia($conexion, $dni, $dia),
+        fn($r) => in_array($r['origen'], ORIGENES_MANUALES, true));
+    $web_entrada = null;
+    $web_salida = null;
     foreach ($web as $r) {
-        if ($r['tipo'] === 'entrada') $web_entrada = true;
-        if ($r['tipo'] === 'salida') $web_salida = true;
+        if ($r['tipo'] === 'entrada') $web_entrada = $web_entrada ?? $r;
+        if ($r['tipo'] === 'salida') $web_salida = $r;
     }
 
     $conexion->begin_transaction();
@@ -165,7 +168,11 @@ function recalcular_dia(mysqli $conexion, string $dni, string $dia): void
         $entrada = null;
         if (!$web_entrada && $restantes) {
             $entrada = array_shift($restantes);
-            $limite = (new DateTime($entrada['fecha']))->modify('+' . ANTIRREBOTE_MINUTOS . ' minutes');
+        }
+        $inicio = $entrada ?? $web_entrada;
+        if ($inicio) {
+            // La salida tiene que ser posterior a la entrada (y no una doble lectura de ella)
+            $limite = (new DateTime($inicio['fecha']))->modify('+' . ANTIRREBOTE_MINUTOS . ' minutes');
             $restantes = array_values(array_filter($restantes, fn($m) => new DateTime($m['fecha']) > $limite));
         }
         $salida = (!$web_salida && $restantes) ? end($restantes) : null;
@@ -173,6 +180,8 @@ function recalcular_dia(mysqli $conexion, string $dni, string $dia): void
         $estado_salida = null;
         if ($salida) {
             $estado_salida = estado_salida($horario, new DateTime($salida['fecha']));
+        } elseif ($web_salida && $web_salida['estado'] === 'FALTA') {
+            $estado_salida = 'FALTA';
         }
 
         if ($entrada) {
@@ -221,14 +230,16 @@ function procesar_eventos(mysqli $conexion, array $eventos, array $cfg): array
 }
 
 /**
- * Recalcula el estado de los registros web de un empleado en un día con su horario actual.
+ * Recalcula el estado de los registros web y las correcciones de un empleado en un día con su horario actual.
  * Mismas reglas que recalcular_dia(): una entrada anticipada cuenta como A_TIEMPO, una salida
  * antes de hora queda como SALIDA_TEMPRANA y una salida FALTA (más de 2 h tarde) marca la
  * entrada del día como FALTA. Devuelve cuántos registros cambiaron de estado.
  */
 function recalcular_web_dia(mysqli $conexion, array $horario, string $dni, string $dia): int
 {
-    $web = registros_del_dia($conexion, $dni, $dia, 'web');
+    // Registros web y correcciones del administrador (los del terminal los rehace recalcular_dia)
+    $web = array_values(array_filter(registros_del_dia($conexion, $dni, $dia),
+        fn($r) => in_array($r['origen'], ORIGENES_MANUALES, true)));
     if (!$web) return 0;
 
     $nuevos = [];

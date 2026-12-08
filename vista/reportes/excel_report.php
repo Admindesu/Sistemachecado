@@ -8,12 +8,18 @@ requerir_sesion();   // en POST también valida el token CSRF
 
 include "../../modelo/conexion.php";
 require_once __DIR__ . '/../../modelo/xlsx.php';
+require_once __DIR__ . '/../../modelo/calendario.php';
+require_once __DIR__ . '/../../modelo/asistencia_reglas.php';
 
 // Filtros (fechas inválidas -> año en curso)
 $fecha_valida = function ($f) { $d = DateTime::createFromFormat('Y-m-d', (string) $f); return $d && $d->format('Y-m-d') === $f; };
 $fecha_inicio = $fecha_valida($_POST['fecha_inicio'] ?? '') ? $_POST['fecha_inicio'] : date('Y-01-01');
 $fecha_fin = $fecha_valida($_POST['fecha_fin'] ?? '') ? $_POST['fecha_fin'] : date('Y-12-31');
 if ($fecha_inicio > $fecha_fin) [$fecha_inicio, $fecha_fin] = [$fecha_fin, $fecha_inicio];
+// Días inhábiles del periodo: se intercalan en la tabla para que se lea por qué no hay registros
+$inhabiles = dias_inhabiles_en_rango(
+    cargar_dias_inhabiles($conexion, new DateTime($fecha_inicio), new DateTime($fecha_fin)),
+    new DateTime($fecha_inicio), new DateTime($fecha_fin));
 $empleado_id = es_admin() ? ($_POST['empleado'] ?? '') : $_SESSION['dni'];
 
 // Filtro por rango de fechas (sin DATE() para que MySQL pueda usar índices) y por empleado
@@ -50,7 +56,7 @@ $estilo_estado = [
 
 $columnas = ['No. empleado', 'Empleado', 'Cargo', 'Dirección', 'Fecha', 'Hora', 'Tipo', 'Estado', 'Origen'];
 $x = new Xlsx('Asistencias');
-$x->anchos([14, 36, 28, 28, 12, 11, 10, 18, 11]);
+$x->anchos([14, 36, 28, 28, 12, 11, 10, 18, 12]);
 
 $x->fila(['Reporte de asistencias'], Xlsx::TITULO);
 $x->combinar_ultima(count($columnas));
@@ -60,14 +66,22 @@ if ($empleado_id) {
     $emp = consulta($conexion, "SELECT CONCAT(nombre, ' ', apellido) AS nombre FROM empleado WHERE dni = ?", "s", $empleado_id)->fetch_object();
     $filtros .= ' · Empleado: ' . ($emp ? $emp->nombre : $empleado_id);
 }
-$x->fila([$filtros . ' · Generado: ' . date('d/m/Y H:i')], Xlsx::SUBTITULO);
+$x->fila([$filtros . ' · Días inhábiles: ' . count($inhabiles) . ' · Generado: ' . date('d/m/Y H:i')], Xlsx::SUBTITULO);
 $x->combinar_ultima(count($columnas));
 
 $x->fila($columnas, Xlsx::ENCABEZADO);
 $x->filtrar_desde(3);
 
 $estilos_fila = [Xlsx::NORMAL, Xlsx::NORMAL, Xlsx::NORMAL, Xlsx::NORMAL, Xlsx::FECHA, Xlsx::HORA, Xlsx::NORMAL, Xlsx::NORMAL, Xlsx::NORMAL];
-while ($row = $result->fetch_assoc()) {
+foreach (intercalar_inhabiles($result, $inhabiles, fn($r) => $r['fecha']) as $item) {
+    if ($item[0] === 'inhabil') {
+        // Fecha en su columna (para que ordenar y filtrar sigan funcionando) y la leyenda en el resto
+        $estilos = array_fill(0, count($columnas), Xlsx::INHABIL);
+        $estilos[4] = Xlsx::FECHA_INHABIL;
+        $x->fila(['', 'DÍA INHÁBIL: ' . $item[2], '', '', new DateTime($item[1]), null, 'Inhábil', 'INHÁBIL', ''], $estilos);
+        continue;
+    }
+    $row = $item[1];
     $momento = new DateTime($row['fecha']);
     $estado = strtoupper((string) $row['estado']);
     $estilos = $estilos_fila;
@@ -82,7 +96,7 @@ while ($row = $result->fetch_assoc()) {
         $momento,
         ucfirst((string) $row['tipo']),
         $estado !== '' ? str_replace('_', ' ', $estado) : 'N/A',
-        $row['origen'] === 'hikvision' ? 'Terminal' : 'Web',
+        NOMBRES_ORIGEN[$row['origen']] ?? 'Web',
     ], $estilos);
 }
 

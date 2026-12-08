@@ -63,12 +63,13 @@ recargar la página no reenvía el formulario.
 ## Base de datos
 
 MariaDB, base `sis-asistencia`. Esquema base en `sql/sis-asistencia.sql` más
-`sql/migraciones/001-005`.
+`sql/migraciones/001-006`.
 
 | Tabla | Contenido |
 |---|---|
 | `empleado` | Persona y usuario: `dni` (= número de empleado del terminal, único), `usuario`, `password`, `is_admin`, `cargo`, `direccion`, `subsecretaria` (opcional), `id_horario`, y la baja: `activo`, `fecha_baja` (último día laborado), `motivo_baja`. |
-| `asistencia` | Un registro por entrada o salida: `dni`, `tipo` (`entrada`/`salida`), `fecha`, `estado`, `origen` (`web`/`hikvision`), `id_marcaje`. |
+| `asistencia` | Un registro por entrada o salida: `dni`, `tipo` (`entrada`/`salida`), `fecha`, `estado`, `origen` (`web`/`hikvision`/`correccion`), `id_marcaje`. |
+| `correccion_asistencia` | Bitácora de correcciones del administrador: `dni`, `tipo`, `fecha`, `estado`, `accion` (`alta`/`eliminada`), `anterior` (lo que había ese día), `motivo`, `realizado_por`. |
 | `marcaje_dispositivo` | Marcajes crudos del terminal; llave única (`dispositivo`, `dni`, `fecha`). Nunca se modifican. |
 | `horarios` | `hora_entrada`, `hora_salida`, `tolerancia_entrada`, `limite_retardo` (minutos desde la entrada). |
 | `cargo`, `direccion`, `subsecretaria` | Catálogos del organigrama. |
@@ -131,6 +132,15 @@ rango de fechas, un motivo y una confirmación; recalcula los registros del term
 (`recalcular_dia()`) y los web (`recalcular_web_dia()`) con el horario actual, sin tocar nada
 posterior a la fecha de baja, y deja una fila en la bitácora `recalculo_asistencia` (quién, a
 quién, rango, horario, motivo, días). La edición masiva nunca recalcula.
+**Correcciones de entrada/salida** (`controlador/controlador_corregir_asistencia.php` →
+`registrar_correccion()` en `modelo/correccion.php`): el administrador registra una entrada o
+salida con origen `correccion`. Como un registro web, manda sobre el terminal: `recalcular_dia()`
+no genera ese tipo desde los marcajes y no toma como salida marcajes anteriores a una entrada
+manual (+5 min). La corrección borra un registro web o una corrección previa del mismo tipo y
+día (queda descrito en `anterior`), escribe primero la bitácora y luego recalcula el día. Al
+eliminar un registro web o una corrección desde Asistencias, el día se recalcula con los marcajes.
+`recalcular_web_dia()` también recalcula las correcciones.
+
 `recalcular_empleado()` solo se usa al importar empleados desde el terminal, para generar por
 primera vez las asistencias de sus marcajes.
 

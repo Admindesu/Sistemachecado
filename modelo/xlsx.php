@@ -27,6 +27,8 @@ class Xlsx
     const AMARILLO = 7;
     const ROJO = 8;
     const SUBTITULO = 9;
+    const INHABIL = 10;
+    const FECHA_INHABIL = 11;
 
     private $hoja;
     private $filas = [];
@@ -206,19 +208,20 @@ class Xlsx
             . '<numFmt numFmtId="165" formatCode="hh:mm AM/PM"/>'
             . '<numFmt numFmtId="166" formatCode="dd/mm/yyyy hh:mm"/>'
             . '</numFmts>'
-            . '<fonts count="4">'
+            . '<fonts count="5">'
             . '<font><sz val="11"/><name val="Calibri"/></font>'                              // 0 normal
             . '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'  // 1 encabezado
             . '<font><b/><sz val="14"/><color rgb="FF810010"/><name val="Calibri"/></font>'  // 2 título
             . '<font><i/><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font>'  // 3 subtítulo
+            . '<font><b/><sz val="11"/><color rgb="FF1F4E79"/><name val="Calibri"/></font>'  // 4 día inhábil
             . '</fonts>'
-            . '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
-            . $relleno('810010') . $relleno('C6EFCE') . $relleno('FFEB9C') . $relleno('FFC7CE') . '</fills>'
+            . '<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+            . $relleno('810010') . $relleno('C6EFCE') . $relleno('FFEB9C') . $relleno('FFC7CE') . $relleno('DDEBF7') . '</fills>'
             . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
             . '<border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right>'
             . '<top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="10">'
+            . '<cellXfs count="12">'
             . $xf(0, 0, 0)                                                   // 0 NORMAL
             . $xf(0, 2, 0, 'vertical="center"', 0)                           // 1 TITULO
             . $xf(0, 1, 2, 'horizontal="center" vertical="center"')          // 2 ENCABEZADO
@@ -229,6 +232,8 @@ class Xlsx
             . $xf(0, 0, 4, 'horizontal="center"')                            // 7 AMARILLO
             . $xf(0, 0, 5, 'horizontal="center"')                            // 8 ROJO
             . $xf(0, 3, 0, '', 0)                                            // 9 SUBTITULO
+            . $xf(0, 4, 6, 'horizontal="center"')                            // 10 INHABIL
+            . $xf(164, 4, 6, 'horizontal="center"')                          // 11 FECHA_INHABIL
             . '</cellXfs>'
             . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
             . '</styleSheet>';
