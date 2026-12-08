@@ -10,6 +10,7 @@ require('../../libs/fpdf/fpdf.php');
 require('../../libs/fpdi/src/autoload.php');
 use setasign\Fpdi\Fpdi;
 include "../../modelo/conexion.php";
+require_once __DIR__ . '/../../modelo/calendario.php';
 
 // Obtiene los parámetros de filtro enviados por POST, con valores por defecto si no existen.
 $fecha_inicio = !empty($_POST['fecha_inicio']) ? $_POST['fecha_inicio'] : date('Y-01-01');
@@ -22,6 +23,12 @@ $empleado_id = es_admin() ? ($_POST['empleado'] ?? '') : $_SESSION['dni'];
 $fecha_valida = function ($f) { $d = DateTime::createFromFormat('Y-m-d', $f); return $d && $d->format('Y-m-d') === $f; };
 if (!$fecha_valida($fecha_inicio)) $fecha_inicio = date('Y-01-01');
 if (!$fecha_valida($fecha_fin)) $fecha_fin = date('Y-12-31');
+if ($fecha_inicio > $fecha_fin) [$fecha_inicio, $fecha_fin] = [$fecha_fin, $fecha_inicio];
+
+// Días inhábiles del periodo: se muestran en la tabla para que se lea por qué no hay registros
+$inhabiles = dias_inhabiles_en_rango(
+    cargar_dias_inhabiles($conexion, new DateTime($fecha_inicio), new DateTime($fecha_fin)),
+    new DateTime($fecha_inicio), new DateTime($fecha_fin));
 
 // Filtro por rango de fechas (sin DATE() para que MySQL pueda usar índices) y por empleado
 $where = ["asistencia.fecha >= ?", "asistencia.fecha < DATE_ADD(?, INTERVAL 1 DAY)"];
@@ -158,6 +165,8 @@ if ($empleado_id) {
         $pdf->Cell(0, 8, 'Empleado: ' . utf8_decode($emp->nombre), 0, 1, 'L');
     }
 }
+$pdf->SetFont('Arial', '', 10);
+$pdf->Cell(0, 6, utf8_decode('Días inhábiles en el periodo: ' . count($inhabiles)), 0, 1, 'L');
 $pdf->Ln(3);
 
 // Columnas de la tabla (total 277 mm: ancho horizontal menos márgenes)
@@ -168,7 +177,20 @@ $pdf->cabeceraTabla();
 // Contenido de la tabla
 $result = consulta($conexion, $sql, $tipos, ...$params);
 
-while ($row = $result->fetch_assoc()) {
+$result = intercalar_inhabiles($result, $inhabiles, fn($r) => $r['fecha']);
+
+foreach ($result as $item) {
+    if ($item[0] === 'inhabil') {
+        // Fila a todo lo ancho, en azul claro, para el día inhábil
+        $pdf->SetFillColor(221, 235, 247);
+        $pdf->SetTextColor(31, 78, 121);
+        $pdf->SetFont('Arial', 'B', 9);
+        $pdf->Cell(array_sum($w), 7, utf8_decode(fecha_con_dia($item[1]) . ' - DÍA INHÁBIL: ' . $item[2]), 1, 1, 'C', true);
+        $pdf->SetTextColor(0, 0, 0);
+        $pdf->SetFont('Arial', '', 9);
+        continue;
+    }
+    $row = $item[1];
     $pdf->Cell($w[0], 7, $row['dni'], 1, 0, 'C');
     $pdf->Cell($w[1], 7, utf8_decode($row['nombre_completo']), 1, 0, 'L');
     $pdf->Cell($w[2], 7, utf8_decode($row['nom_cargo']), 1, 0, 'L');
@@ -200,7 +222,11 @@ $pdf->SetTextColor(255, 191, 0);
 $pdf->Cell(30, 6, 'RETARDO', 0, 0, 'L');
 // Falta
 $pdf->SetTextColor(255, 0, 0);
-$pdf->Cell(30, 6, 'FALTA', 0, 1, 'L');
+$pdf->Cell(30, 6, 'FALTA', 0, 0, 'L');
+// Día inhábil
+$pdf->SetTextColor(31, 78, 121);
+$pdf->SetFillColor(221, 235, 247);
+$pdf->Cell(30, 6, utf8_decode('DÍA INHÁBIL'), 0, 1, 'C', true);
 
 // Restaurar color del texto
 $pdf->SetTextColor(0, 0, 0);

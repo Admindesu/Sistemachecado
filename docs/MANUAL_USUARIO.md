@@ -62,6 +62,9 @@ columna.
 - **Exportar a Excel**: mismos filtros; descarga un `.xlsx` con fechas y horas reales de Excel,
   el estado coloreado, filtros y encabezado fijo.
 - Sin fechas, ambos reportes toman el año en curso.
+- Los **días inhábiles** del periodo (catálogo de *Días inhábiles*) aparecen intercalados por
+  fecha como una fila azul claro con su descripción, y el encabezado indica cuántos hay. En
+  Excel se pueden filtrar con *Estado = INHÁBIL*.
 
 ### Empleados
 
