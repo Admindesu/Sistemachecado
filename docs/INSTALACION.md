@@ -38,7 +38,7 @@ docker compose up -d --build
 | `phpmyadmin` | Opcional: `docker compose --profile tools up -d` | http://localhost:8081 (`PMA_PORT`) |
 
 - La primera vez se crea la base `sis-asistencia` con `sql/sis-asistencia.sql` y las
-  migraciones 001 a 005 de `sql/migraciones/`. Esto solo ocurre con el volumen vacío; para
+  migraciones 001 a 006 de `sql/migraciones/`. Esto solo ocurre con el volumen vacío; para
   empezar de cero: `docker compose down -v` (**borra todos los datos**). Una migración nueva en una
   base ya creada se aplica a mano (ver [Docker: comandos útiles](#docker-comandos-útiles)).
 - `docker-compose.yml` monta el código como volumen: un `git pull` actualiza el sistema sin
@@ -79,7 +79,7 @@ docker compose up -d --build
 | Ver errores de PHP/Apache | `docker compose logs -f app` |
 | Ver la sincronización con el terminal | `docker compose logs -f worker` |
 | Quitar los datos de ejemplo (cmd) | `docker compose exec -T db mariadb -uroot -p<DB_ROOT_PASSWORD> sis-asistencia < sql\limpiar_datos_demo.sql` |
-| Aplicar una migración (cmd) | `docker compose exec -T db mariadb -uroot -p<DB_ROOT_PASSWORD> sis-asistencia < sql\migraciones\005_bitacora_recalculo.sql` |
+| Aplicar una migración (cmd) | `docker compose exec -T db mariadb -uroot -p<DB_ROOT_PASSWORD> sis-asistencia < sql\migraciones\006_correccion_asistencia.sql` |
 | Respaldo (cmd) | `docker compose exec -T db mariadb-dump -uroot -p<DB_ROOT_PASSWORD> sis-asistencia > respaldo_AAAAMMDD.sql` |
 | Actualizar el código | `git pull` (y `docker compose up -d --build` si cambió `docker/`) |
 
@@ -142,7 +142,7 @@ En phpMyAdmin (http://localhost/phpmyadmin):
 
 1. Crea la base `sis-asistencia` (cotejamiento `utf8mb4_general_ci`).
 2. Importa `sql/sis-asistencia.sql`.
-3. Ejecuta en orden las [migraciones](#migraciones-de-base-de-datos) (001 a 005).
+3. Ejecuta en orden las [migraciones](#migraciones-de-base-de-datos) (001 a 006).
 
 La conexión usa por defecto `localhost`, usuario `root` sin contraseña. Para otros datos define
 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` con `SetEnv`.
@@ -219,6 +219,7 @@ volver a ejecutar sin daño.
 | `003_subsecretaria_opcional.sql` | Permite empleados sin subsecretaría. |
 | `004_baja_empleado.sql` | Columnas `activo`, `fecha_baja` y `motivo_baja` en `empleado` (bajas de personal). **Obligatoria**: el login y el checado la necesitan. |
 | `005_bitacora_recalculo.sql` | Tabla `recalculo_asistencia`: bitácora del botón **Recalcular** de Empleados. Sin ella el recálculo no se aplica. |
+| `006_correccion_asistencia.sql` | Tabla `correccion_asistencia`: bitácora de **Corregir entrada/salida** en Asistencias. Sin ella las correcciones no se aplican. |
 
 Docker las aplica solas al crear la base.
 

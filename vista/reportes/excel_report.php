@@ -9,6 +9,7 @@ requerir_sesion();   // en POST también valida el token CSRF
 include "../../modelo/conexion.php";
 require_once __DIR__ . '/../../modelo/xlsx.php';
 require_once __DIR__ . '/../../modelo/calendario.php';
+require_once __DIR__ . '/../../modelo/asistencia_reglas.php';
 
 // Filtros (fechas inválidas -> año en curso)
 $fecha_valida = function ($f) { $d = DateTime::createFromFormat('Y-m-d', (string) $f); return $d && $d->format('Y-m-d') === $f; };
@@ -55,7 +56,7 @@ $estilo_estado = [
 
 $columnas = ['No. empleado', 'Empleado', 'Cargo', 'Dirección', 'Fecha', 'Hora', 'Tipo', 'Estado', 'Origen'];
 $x = new Xlsx('Asistencias');
-$x->anchos([14, 36, 28, 28, 12, 11, 10, 18, 11]);
+$x->anchos([14, 36, 28, 28, 12, 11, 10, 18, 12]);
 
 $x->fila(['Reporte de asistencias'], Xlsx::TITULO);
 $x->combinar_ultima(count($columnas));
@@ -95,7 +96,7 @@ foreach (intercalar_inhabiles($result, $inhabiles, fn($r) => $r['fecha']) as $it
         $momento,
         ucfirst((string) $row['tipo']),
         $estado !== '' ? str_replace('_', ' ', $estado) : 'N/A',
-        $row['origen'] === 'hikvision' ? 'Terminal' : 'Web',
+        NOMBRES_ORIGEN[$row['origen']] ?? 'Web',
     ], $estilos);
 }
 

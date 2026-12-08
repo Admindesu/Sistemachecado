@@ -54,8 +54,29 @@ Resumen de asistencia de un periodo: **Ayer** (último día hábil; es lo que se
 ### Asistencias
 
 Todos los registros de entrada y salida, **lo más reciente primero**. La columna **Origen**
-indica si vino del terminal (*Hikvision*) o de la web. Se puede buscar y ordenar por cualquier
-columna.
+indica si vino del terminal (*Hikvision*), de la web o de una *Corrección* del administrador
+(al pasar el cursor se ve el motivo). Se puede buscar y ordenar por cualquier columna.
+
+#### Corregir entrada/salida
+
+Para cuando el terminal no registró un marcaje o lo registró mal (no reconoció al empleado,
+estuvo sin servicio, tomó una hora equivocada):
+
+- **Corregir entrada/salida** (botón de arriba) abre el formulario vacío; el botón naranja
+  con el lápiz de cada fila lo abre con ese empleado, tipo, fecha y hora para solo ajustarlos.
+- Se elige empleado, entrada o salida, fecha, hora y el **motivo** (con *Otro* hay que
+  escribir el detalle; ahí también se puede anotar el número de oficio).
+- La corrección **reemplaza** la entrada o salida de ese día: lo que marcó el terminal para ese
+  tipo deja de contar (el marcaje original se conserva) y el estado se calcula con el horario
+  del empleado, igual que en el terminal. Si la salida corregida es más de 2 h tarde, la
+  entrada del día queda como falta.
+- Para deshacerla, elimina el registro de *Corrección*: el día vuelve a calcularse con los
+  marcajes del terminal.
+- Cada corrección y cada eliminación queda en la bitácora `correccion_asistencia` (quién, cuándo,
+  qué había antes y el motivo). En el PDF las corregidas se marcan con **(C)** y en Excel con
+  Origen *Corrección*.
+- No se permiten fechas futuras ni fechas posteriores a la baja del empleado.
+
 
 - **Generar Reporte PDF**: elige fechas y, opcionalmente, un empleado. Sale en hoja horizontal
   con el encabezado institucional.
@@ -171,7 +192,9 @@ Festivos, asuetos o cierres. Marca **Se repite cada año** para fechas fijas (1 
 terminal sea igual a su *NoEmpleado* en el sistema y que tenga horario asignado.
 
 **Solo hay un marcaje en la tarde y aparece como entrada con falta.** El primer marcaje del día
-se toma como entrada. Si olvidó checar en la mañana, registra una justificación de entrada.
+se toma como entrada. Si checó en la mañana y el terminal no lo registró, usa
+[Corregir entrada/salida](#corregir-entradasalida) con la hora real de entrada: el marcaje de
+la tarde pasa a ser la salida. Si de verdad no checó, registra una justificación de entrada.
 
 **Cambié el horario de alguien y sus faltas anteriores siguen igual.** Es lo esperado: el cambio
 aplica desde ese momento. Si el horario anterior fue un error, asigna el correcto y usa

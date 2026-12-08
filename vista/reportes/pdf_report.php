@@ -47,6 +47,7 @@ $sql = "SELECT
     asistencia.tipo,
     asistencia.fecha,
     asistencia.estado,
+    asistencia.origen,
     CONCAT(empleado.nombre, ' ', empleado.apellido) as nombre_completo,
     cargo.nombre as nom_cargo
     FROM asistencia
@@ -195,7 +196,8 @@ foreach ($result as $item) {
     $pdf->Cell($w[1], 7, utf8_decode($row['nombre_completo']), 1, 0, 'L');
     $pdf->Cell($w[2], 7, utf8_decode($row['nom_cargo']), 1, 0, 'L');
     $pdf->Cell($w[3], 7, date('d/m/Y H:i', strtotime($row['fecha'])), 1, 0, 'C');
-    $pdf->Cell($w[4], 7, ucfirst($row['tipo']), 1, 0, 'C');
+    // (C) = corrección del administrador (el terminal no registró el marcaje o lo registró mal)
+    $pdf->Cell($w[4], 7, ucfirst($row['tipo']) . ($row['origen'] === 'correccion' ? ' (C)' : ''), 1, 0, 'C');
     
     // Color según el estado
     $estado_color = $pdf->getEstadoColor($row['estado']);
@@ -227,6 +229,9 @@ $pdf->Cell(30, 6, 'FALTA', 0, 0, 'L');
 $pdf->SetTextColor(31, 78, 121);
 $pdf->SetFillColor(221, 235, 247);
 $pdf->Cell(30, 6, utf8_decode('DÍA INHÁBIL'), 0, 1, 'C', true);
+$pdf->SetTextColor(0, 0, 0);
+$pdf->Ln(2);
+$pdf->Cell(0, 6, utf8_decode('(C) Entrada o salida corregida por el administrador.'), 0, 1, 'L');
 
 // Restaurar color del texto
 $pdf->SetTextColor(0, 0, 0);
