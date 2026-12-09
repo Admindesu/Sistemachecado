@@ -168,6 +168,12 @@ Registran permisos con documento: **empleado**, **qué se justifica** (entrada, 
 completo), **motivo** (permiso personal, incapacidad médica, comisión oficial, vacaciones u
 otro), **rango de fechas** y observaciones.
 
+**Justificación masiva**: cuando por un evento o actividad varias personas entran tarde, salen
+temprano o no asisten, elige **Varios empleados** en el formulario. Puedes filtrar por dirección,
+buscar por nombre y marcar a todos los visibles de una vez. Se crea una justificación por cada
+empleado marcado, todas con el mismo motivo, fechas y observaciones. En la tabla aparecen con la
+etiqueta *Lote* y el botón **Eliminar lote** borra todas las de esa captura si hubo un error.
+
 Se reflejan en el **Dashboard** como *Justificado*. Los reportes PDF/Excel muestran el registro
 tal como se checó.
 

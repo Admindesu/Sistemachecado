@@ -63,7 +63,7 @@ recargar la página no reenvía el formulario.
 ## Base de datos
 
 MariaDB, base `sis-asistencia`. Esquema base en `sql/sis-asistencia.sql` más
-`sql/migraciones/001-006`.
+`sql/migraciones/001-007`.
 
 | Tabla | Contenido |
 |---|---|
@@ -73,7 +73,7 @@ MariaDB, base `sis-asistencia`. Esquema base en `sql/sis-asistencia.sql` más
 | `marcaje_dispositivo` | Marcajes crudos del terminal; llave única (`dispositivo`, `dni`, `fecha`). Nunca se modifican. |
 | `horarios` | `hora_entrada`, `hora_salida`, `tolerancia_entrada`, `limite_retardo` (minutos desde la entrada). |
 | `cargo`, `direccion`, `subsecretaria` | Catálogos del organigrama. |
-| `justificacion` | Permisos: `dni`, `fecha_inicio`, `fecha_fin`, `tipo` (`entrada`/`salida`/`dia_completo`), `motivo`. |
+| `justificacion` | Permisos: `dni`, `fecha_inicio`, `fecha_fin`, `tipo` (`entrada`/`salida`/`dia_completo`), `motivo`, `lote` (mismo valor en las de una captura masiva; NULL en las individuales). |
 | `dia_inhabil` | `fecha`, `descripcion`, `anual` (se repite cada año). |
 
 Llaves foráneas a tener en cuenta:
