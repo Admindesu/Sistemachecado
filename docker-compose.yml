@@ -52,6 +52,7 @@ services:
       - ./sql/migraciones/004_baja_empleado.sql:/docker-entrypoint-initdb.d/05-baja-empleado.sql:ro
       - ./sql/migraciones/005_bitacora_recalculo.sql:/docker-entrypoint-initdb.d/06-bitacora-recalculo.sql:ro
       - ./sql/migraciones/006_correccion_asistencia.sql:/docker-entrypoint-initdb.d/07-correccion-asistencia.sql:ro
+      - ./sql/migraciones/007_justificacion_lote.sql:/docker-entrypoint-initdb.d/08-justificacion-lote.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

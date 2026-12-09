@@ -172,7 +172,8 @@ anterior al cambio, ese día se calcula con el horario vigente.
    `cron/sincronizar_hikvision.php` en el Programador de tareas (el CLI necesita las mismas
    variables HIK_* que Apache); reiniciar Apache desde el panel de XAMPP.
 5. ~~Fusionar en `main`~~ (hecho el 2026-11-19). En otras instalaciones hay que aplicar las
-   migraciones 001 a 006 (la 006 aún falta en el servidor).
+   migraciones 001 a 007 (la 006 y la 007 aún faltan en el servidor; la 007 habilita las
+   justificaciones masivas).
 6. Poner cargo y dirección reales a los importados (edición masiva).
 7. Revisar si conviene cambiar el `ON DELETE CASCADE` de la llave de cargo en `empleado`
    (borrar un cargo podría arrastrar empleados si se salta la validación de la vista).
